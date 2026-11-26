@@ -1,0 +1,10 @@
+.venv
+venv
+__pycache__
+*.pyc
+.git
+.env
+db.sqlite3
+db_backup_before_user_changes.sqlite3
+staticfiles
+db_backup_before_docker.sqlite3

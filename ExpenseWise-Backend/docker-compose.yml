@@ -1,0 +1,45 @@
+services:
+  web:
+    build: .
+    container_name: expensewise_web
+    command: sh -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+    environment:
+      DATABASE_URL: postgres://expensewise_user:expensewise_password@db:5432/expensewise
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1,web
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    container_name: expensewise_db
+    environment:
+      POSTGRES_DB: expensewise
+      POSTGRES_USER: expensewise_user
+      POSTGRES_PASSWORD: expensewise_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expensewise_user -d expensewise"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:latest
+    container_name: expensewise_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
