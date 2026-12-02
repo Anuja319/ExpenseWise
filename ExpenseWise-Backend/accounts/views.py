@@ -1,3 +1,5 @@
+from django.core import signing
+
 from rest_framework import status
 from rest_framework.decorators import (
     api_view,
@@ -100,5 +102,24 @@ def logout(request):
 
     return Response(
         {"message": "Logout successful."},
+        status=status.HTTP_200_OK,
+    )
+
+@api_view(["POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def websocket_ticket(request):
+
+    ticket = signing.dumps(
+        {"user_id": request.user.id},
+        salt="expensewise.websocket",
+    )
+
+    return Response(
+        {
+            "ticket": ticket,
+            "expires_in": 60,
+            "message": "WebSocket ticket generated successfully.",
+        },
         status=status.HTTP_200_OK,
     )
