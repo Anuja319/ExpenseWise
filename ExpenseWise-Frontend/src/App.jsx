@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Auth from "./Auth";
-import { logoutUser } from "./services/api";
+import { logoutUser, connectExpenseWebSocket } from "./services/api";
 
 import {
   CategoryExpenseChart,
@@ -242,6 +242,35 @@ function App() {
     return () => {
       cancelled = true;
     };
+  }, [token]);
+
+  // ==========================================
+  // REAL-TIME EXPENSE NOTIFICATIONS
+  // ==========================================
+
+  useEffect(() => {
+    if (!token) return;
+
+    const disconnect = connectExpenseWebSocket((notification) => {
+      const expense = notification.expense;
+
+      if (expense?.id) {
+        if (notification.message?.includes("deleted")) {
+          setExpenses((previous) =>
+            previous.filter((item) => item.id !== expense.id),
+          );
+        } else {
+          setExpenses((previous) => [
+            expense,
+            ...previous.filter((item) => item.id !== expense.id),
+          ]);
+        }
+      }
+
+      setSuccess(notification.message);
+    });
+
+    return disconnect;
   }, [token]);
 
   // Dashboard calculations.
